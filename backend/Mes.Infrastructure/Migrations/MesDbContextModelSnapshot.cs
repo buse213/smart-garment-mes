@@ -22,6 +22,65 @@ namespace Mes.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Mes.Core.Entities.Bundle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("LastCompletedSequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("WorkOrderId");
+
+                    b.ToTable("Bundles");
+                });
+
+            modelBuilder.Entity("Mes.Core.Entities.BundleScan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BundleId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScannedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkOrderOperationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkOrderOperationId");
+
+                    b.HasIndex("BundleId", "WorkOrderOperationId")
+                        .IsUnique();
+
+                    b.ToTable("BundleScans");
+                });
+
             modelBuilder.Entity("Mes.Core.Entities.WorkOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -96,6 +155,36 @@ namespace Mes.Infrastructure.Migrations
                     b.ToTable("WorkOrderOperations");
                 });
 
+            modelBuilder.Entity("Mes.Core.Entities.Bundle", b =>
+                {
+                    b.HasOne("Mes.Core.Entities.WorkOrder", "WorkOrder")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("Mes.Core.Entities.BundleScan", b =>
+                {
+                    b.HasOne("Mes.Core.Entities.Bundle", "Bundle")
+                        .WithMany("Scans")
+                        .HasForeignKey("BundleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Mes.Core.Entities.WorkOrderOperation", "WorkOrderOperation")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderOperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bundle");
+
+                    b.Navigation("WorkOrderOperation");
+                });
+
             modelBuilder.Entity("Mes.Core.Entities.WorkOrderOperation", b =>
                 {
                     b.HasOne("Mes.Core.Entities.WorkOrder", "WorkOrder")
@@ -105,6 +194,11 @@ namespace Mes.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("Mes.Core.Entities.Bundle", b =>
+                {
+                    b.Navigation("Scans");
                 });
 
             modelBuilder.Entity("Mes.Core.Entities.WorkOrder", b =>

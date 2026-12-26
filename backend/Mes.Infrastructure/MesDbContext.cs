@@ -7,6 +7,8 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
 {
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<WorkOrderOperation> WorkOrderOperations => Set<WorkOrderOperation>();
+    public DbSet<Bundle> Bundles => Set<Bundle>();
+    public DbSet<BundleScan> BundleScans => Set<BundleScan>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +25,20 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.StandardMinutes).HasPrecision(6, 2);
             e.HasIndex(x => new { x.WorkOrderId, x.Sequence }).IsUnique();
+        });
+
+        modelBuilder.Entity<Bundle>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.HasIndex(x => x.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<BundleScan>(e =>
+        {
+            e.HasIndex(x => new { x.BundleId, x.WorkOrderOperationId }).IsUnique();
+            e.HasOne(x => x.WorkOrderOperation)
+                .WithMany()
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
