@@ -1,1 +1,16 @@
-# smart-garment-mes
+# Smart Garment MES
+
+A manufacturing execution system for a fictional garment factory.
+It tracks production from cutting to packing.
+
+**Status:** in development
+
+## Tech stack
+.NET 10, SQL Server, Angular (planned)
+
+## Roadmap
+- [x] Project skeleton
+- [ ] Work orders and operations
+- [ ] QR bundle tracking
+- [ ] Live line dashboard
+- [ ] Factory simulator
