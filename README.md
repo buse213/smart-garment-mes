@@ -11,6 +11,6 @@ It tracks production from cutting to packing.
 ## Roadmap
 - [x] Project skeleton
 - [x] Work orders and operations
-- [ ] QR bundle tracking
+- [x] QR bundle tracking
 - [ ] Live line dashboard
 - [ ] Factory simulator
