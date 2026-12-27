@@ -81,6 +81,35 @@ namespace Mes.Infrastructure.Migrations
                     b.ToTable("BundleScans");
                 });
 
+            modelBuilder.Entity("Mes.Core.Entities.Defect", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BundleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BundleId");
+
+                    b.ToTable("Defects");
+                });
+
             modelBuilder.Entity("Mes.Core.Entities.WorkOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -183,6 +212,17 @@ namespace Mes.Infrastructure.Migrations
                     b.Navigation("Bundle");
 
                     b.Navigation("WorkOrderOperation");
+                });
+
+            modelBuilder.Entity("Mes.Core.Entities.Defect", b =>
+                {
+                    b.HasOne("Mes.Core.Entities.Bundle", "Bundle")
+                        .WithMany()
+                        .HasForeignKey("BundleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bundle");
                 });
 
             modelBuilder.Entity("Mes.Core.Entities.WorkOrderOperation", b =>

@@ -10,11 +10,12 @@ const data: Dashboard = {
   quantity: 120,
   finished: 20,
   stations: [{ name: 'Sewing', completed: 40, waiting: 60, isBottleneck: true }],
+  quality: { checked: 40, defective: 2, defects: [{ type: 'Stitching', quantity: 2 }] },
   recentScans: [],
 };
 
 describe('App', () => {
-  it('should show the bottleneck station', () => {
+  it('should show the bottleneck and the defect rate', () => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
       providers: [{ provide: DashboardService, useValue: { get: () => of(data) } }],
@@ -27,6 +28,7 @@ describe('App', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Navy Suit Jacket');
     expect(text).toContain('Bottleneck');
+    expect(text).toContain('5.0%');
     fixture.destroy();
     vi.useRealTimers();
   });

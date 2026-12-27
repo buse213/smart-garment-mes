@@ -4,6 +4,7 @@ const int MsPerStandardMinute = 20;
 const int BundleSize = 20;
 
 string[] products = ["Navy Suit Jacket", "Wool Coat", "White Shirt", "Grey Trousers"];
+string[] defectTypes = ["Stitching", "Fabric", "Measurement", "Stain"];
 
 using var http = new HttpClient { BaseAddress = new Uri("http://localhost:5035/api/") };
 
@@ -64,12 +65,34 @@ async Task RunStationAsync(int orderId, Operation station)
         var duration = (double)station.StandardMinutes * bundle.Quantity * MsPerStandardMinute * variation;
         await Task.Delay((int)duration);
 
+        if (station.Type == "QualityControl")
+        {
+            await ReportDefectsAsync(bundle);
+        }
+
         var response = await http.PostAsJsonAsync(
             $"bundles/{bundle.Code}/scan", new { operation = station.Type });
         response.EnsureSuccessStatusCode();
 
         Console.WriteLine($"{DateTime.Now:HH:mm:ss}  {station.Type,-15} {bundle.Code}");
     }
+}
+
+async Task ReportDefectsAsync(Bundle bundle)
+{
+    // About half of the bundles are clean.
+    if (Random.Shared.NextDouble() < 0.5)
+    {
+        return;
+    }
+
+    var type = defectTypes[Random.Shared.Next(defectTypes.Length)];
+    var quantity = Random.Shared.Next(1, 4);
+
+    var response = await http.PostAsJsonAsync($"bundles/{bundle.Code}/defects", new { type, quantity });
+    response.EnsureSuccessStatusCode();
+
+    Console.WriteLine($"{DateTime.Now:HH:mm:ss}  Defect          {bundle.Code}  {quantity} x {type}");
 }
 
 record WorkOrder(int Id, string OrderNo, string ProductName, int Quantity, List<Operation> Operations);
