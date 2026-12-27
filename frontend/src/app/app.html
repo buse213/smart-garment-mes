@@ -1,0 +1,58 @@
+<main>
+  <header>
+    <h1>Smart Garment MES</h1>
+    @if (message()) {
+      <p class="message" role="status">{{ message() }}</p>
+    }
+  </header>
+
+  @if (dashboard(); as d) {
+    <section class="card order">
+      <div>
+        <h2>{{ d.productName }}</h2>
+        <p class="muted">{{ d.orderNo }} · {{ d.status === 'InProgress' ? 'In progress' : d.status }}</p>
+      </div>
+      <p class="total">
+        <strong>{{ d.finished }}</strong> / {{ d.quantity }} pieces packed
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Stations</h2>
+      @for (s of d.stations; track s.name) {
+        <div class="station">
+          <span class="name">{{ label(s.name) }}</span>
+          <div class="track">
+            <div class="bar" [style.width.%]="percent(s.completed, d.quantity)"></div>
+          </div>
+          <span class="number">{{ s.completed }} / {{ d.quantity }}</span>
+          <span class="number muted">{{ s.waiting }} waiting</span>
+          <span class="flag">
+            @if (s.isBottleneck) {
+              ⚠ Bottleneck
+            }
+          </span>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Recent scans</h2>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Station</th><th>Bundle</th><th class="number">Pieces</th></tr>
+        </thead>
+        <tbody>
+          @for (scan of d.recentScans; track scan.bundleCode + scan.station) {
+            <tr>
+              <td>{{ scan.scannedAt | date: 'HH:mm:ss' }}</td>
+              <td>{{ label(scan.station) }}</td>
+              <td>{{ scan.bundleCode }}</td>
+              <td class="number">{{ scan.quantity }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</main>
