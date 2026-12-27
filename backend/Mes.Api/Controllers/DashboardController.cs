@@ -1,4 +1,5 @@
 using Mes.Api.Contracts;
+using Mes.Core;
 using Mes.Core.Entities;
 using Mes.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace Mes.Api.Controllers;
 
 [ApiController]
 [Route("api/dashboard")]
-public class DashboardController(MesDbContext db) : ControllerBase
+public class DashboardController(MesDbContext db, IConfiguration configuration) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<DashboardResponse>> Get()
@@ -32,12 +33,18 @@ public class DashboardController(MesDbContext db) : ControllerBase
             .Include(x => x.Operations)
             .FirstAsync(x => x.Id == orderId);
 
-        var stations = GetStations(order);
+        var stoppedStations = await db.Downtimes
+            .Where(x => x.EndedAt == null)
+            .Select(x => x.Station)
+            .ToListAsync();
+
+        var stations = GetStations(order, stoppedStations);
+        var quality = await GetQualityAsync(order);
 
         return new DashboardResponse(
             order.OrderNo, order.ProductName, order.Status.ToString(),
             order.Quantity, stations[^1].Completed, stations,
-            await GetQualityAsync(order),
+            quality, await GetOeeAsync(order, quality),
             scans.Select(x => new RecentScanResponse(
                 DateTime.SpecifyKind(x.ScannedAt, DateTimeKind.Utc),
                 x.WorkOrderOperation.Type.ToString(),
@@ -67,7 +74,64 @@ public class DashboardController(MesDbContext db) : ControllerBase
                 .ToList());
     }
 
-    private static List<StationResponse> GetStations(WorkOrder order)
+    private async Task<OeeResponse?> GetOeeAsync(WorkOrder order, QualityResponse quality)
+    {
+        // The slowest station sets the pace of the line, so OEE is measured there.
+        var station = order.Operations.MaxBy(x => x.StandardMinutes)!;
+
+        if (station.CompletedQuantity == 0 || quality.Checked == 0)
+        {
+            return null;
+        }
+
+        // From the first finished bundle on the line to the last one at this station.
+        var start = await db.BundleScans
+            .Where(x => x.Bundle.WorkOrderId == order.Id)
+            .MinAsync(x => x.ScannedAt);
+        var end = await db.BundleScans
+            .Where(x => x.WorkOrderOperationId == station.Id)
+            .MaxAsync(x => x.ScannedAt);
+
+        var downtimes = await db.Downtimes
+            .AsNoTracking()
+            .Where(x => x.Station == station.Type
+                && x.StartedAt < end
+                && (x.EndedAt == null || x.EndedAt > start))
+            .ToListAsync();
+
+        // Count only the part of each stop that falls inside the measured period.
+        var stops = downtimes
+            .Select(x => new
+            {
+                x.Reason,
+                Duration = Earlier(x.EndedAt ?? end, end) - Later(x.StartedAt, start)
+            })
+            .ToList();
+
+        var secondsPerMinute = configuration.GetValue("Production:SecondsPerStandardMinute", 60.0);
+        var standardTime = TimeSpan.FromSeconds(
+            station.CompletedQuantity * (double)station.StandardMinutes * secondsPerMinute);
+
+        var oee = OeeCalculator.Calculate(
+            end - start, TimeSpan.FromSeconds(stops.Sum(x => x.Duration.TotalSeconds)),
+            standardTime, quality.Checked, quality.Defective);
+
+        return new OeeResponse(
+            station.Type.ToString(), oee.Value, oee.Availability, oee.Performance, oee.Quality,
+            stops
+                .GroupBy(x => x.Reason)
+                .Select(g => new DowntimeCountResponse(
+                    g.Key.ToString(), g.Count(), Math.Round(g.Sum(x => x.Duration.TotalSeconds), 1)))
+                .OrderByDescending(x => x.Seconds)
+                .ToList());
+    }
+
+    private static DateTime Earlier(DateTime a, DateTime b) => a < b ? a : b;
+
+    private static DateTime Later(DateTime a, DateTime b) => a > b ? a : b;
+
+    private static List<StationResponse> GetStations(
+        WorkOrder order, List<OperationType> stoppedStations)
     {
         var operations = order.Operations.OrderBy(x => x.Sequence).ToList();
 
@@ -84,7 +148,8 @@ public class DashboardController(MesDbContext db) : ControllerBase
         return operations
             .Select((x, i) => new StationResponse(
                 x.Type.ToString(), x.CompletedQuantity, waiting[i],
-                hasBottleneck && i > 0 && waiting[i] == longestQueue))
+                hasBottleneck && i > 0 && waiting[i] == longestQueue,
+                stoppedStations.Contains(x.Type)))
             .ToList();
     }
 }

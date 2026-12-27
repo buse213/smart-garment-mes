@@ -11,6 +11,8 @@ It tracks production from cutting to packing.
 - Work orders with five production steps
 - Bundle tracking with QR codes; scans at the wrong station are rejected
 - Quality control with defect types and a live defect rate
+- Machine downtime tracking with stop reasons
+- OEE (availability × performance × quality) at the slowest station
 - Live dashboard with bottleneck detection
 - Factory simulator that generates production data
 
@@ -49,5 +51,5 @@ Then open http://localhost:4200.
 - [x] Factory simulator
 - [x] Live line dashboard
 - [x] Quality defects
-- [ ] Machine downtime and OEE
+- [x] Machine downtime and OEE
 - [ ] ERP integration

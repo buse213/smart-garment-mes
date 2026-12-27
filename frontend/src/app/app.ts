@@ -1,4 +1,4 @@
-import { DatePipe, PercentPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,7 +7,7 @@ import { Dashboard, DashboardService } from './dashboard.service';
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, PercentPipe],
+  imports: [DatePipe, DecimalPipe, PercentPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -45,6 +45,8 @@ export class App {
   }
 
   protected label(name: string): string {
-    return name === 'QualityControl' ? 'Quality control' : name;
+    // "QualityControl" -> "Quality control"
+    const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
   }
 }

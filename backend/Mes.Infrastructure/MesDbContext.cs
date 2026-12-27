@@ -10,6 +10,7 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
     public DbSet<Bundle> Bundles => Set<Bundle>();
     public DbSet<BundleScan> BundleScans => Set<BundleScan>();
     public DbSet<Defect> Defects => Set<Defect>();
+    public DbSet<Downtime> Downtimes => Set<Downtime>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,13 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
         modelBuilder.Entity<Defect>(e =>
         {
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Downtime>(e =>
+        {
+            e.Property(x => x.Station).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Reason).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.Station).IsUnique().HasFilter("[EndedAt] IS NULL");
         });
     }
 }
