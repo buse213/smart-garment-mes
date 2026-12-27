@@ -9,6 +9,7 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
     public DbSet<WorkOrderOperation> WorkOrderOperations => Set<WorkOrderOperation>();
     public DbSet<Bundle> Bundles => Set<Bundle>();
     public DbSet<BundleScan> BundleScans => Set<BundleScan>();
+    public DbSet<Defect> Defects => Set<Defect>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +40,11 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
             e.HasOne(x => x.WorkOrderOperation)
                 .WithMany()
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Defect>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
         });
     }
 }

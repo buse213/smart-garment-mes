@@ -16,3 +16,11 @@ public enum OperationType
     QualityControl,
     Packing
 }
+
+public enum DefectType
+{
+    Stitching,
+    Fabric,
+    Measurement,
+    Stain
+}

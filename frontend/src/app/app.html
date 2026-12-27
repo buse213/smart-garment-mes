@@ -37,6 +37,33 @@
     </section>
 
     <section class="card">
+      <h2>Quality</h2>
+      @if (d.quality.checked === 0) {
+        <p class="muted">No pieces checked yet.</p>
+      } @else {
+        <p class="total">
+          <strong>{{ d.quality.defective / d.quality.checked | percent: '1.1-1' }}</strong>
+          defect rate · {{ d.quality.defective }} of {{ d.quality.checked }} pieces
+        </p>
+        @if (d.quality.defects.length > 0) {
+          <table>
+            <thead>
+              <tr><th>Defect type</th><th class="number">Pieces</th></tr>
+            </thead>
+            <tbody>
+              @for (defect of d.quality.defects; track defect.type) {
+                <tr>
+                  <td>{{ defect.type }}</td>
+                  <td class="number">{{ defect.quantity }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+
+    <section class="card">
       <h2>Recent scans</h2>
       <table>
         <thead>

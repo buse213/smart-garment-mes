@@ -16,6 +16,17 @@ export interface RecentScan {
   quantity: number;
 }
 
+export interface DefectCount {
+  type: string;
+  quantity: number;
+}
+
+export interface Quality {
+  checked: number;
+  defective: number;
+  defects: DefectCount[];
+}
+
 export interface Dashboard {
   orderNo: string;
   productName: string;
@@ -23,6 +34,7 @@ export interface Dashboard {
   quantity: number;
   finished: number;
   stations: Station[];
+  quality: Quality;
   recentScans: RecentScan[];
 }
 

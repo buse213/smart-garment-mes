@@ -10,6 +10,7 @@ It tracks production from cutting to packing.
 ## Features
 - Work orders with five production steps
 - Bundle tracking with QR codes; scans at the wrong station are rejected
+- Quality control with defect types and a live defect rate
 - Live dashboard with bottleneck detection
 - Factory simulator that generates production data
 
@@ -47,6 +48,6 @@ Then open http://localhost:4200.
 - [x] QR bundle tracking
 - [x] Factory simulator
 - [x] Live line dashboard
-- [ ] Quality defects
+- [x] Quality defects
 - [ ] Machine downtime and OEE
 - [ ] ERP integration

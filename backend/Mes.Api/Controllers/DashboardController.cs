@@ -37,11 +37,34 @@ public class DashboardController(MesDbContext db) : ControllerBase
         return new DashboardResponse(
             order.OrderNo, order.ProductName, order.Status.ToString(),
             order.Quantity, stations[^1].Completed, stations,
+            await GetQualityAsync(order),
             scans.Select(x => new RecentScanResponse(
                 DateTime.SpecifyKind(x.ScannedAt, DateTimeKind.Utc),
                 x.WorkOrderOperation.Type.ToString(),
                 x.Bundle.Code,
                 x.Bundle.Quantity)).ToList());
+    }
+
+    private async Task<QualityResponse> GetQualityAsync(WorkOrder order)
+    {
+        var control = order.Operations.First(x => x.Type == OperationType.QualityControl);
+
+        // Only bundles that passed quality control, so the rate matches the checked pieces.
+        var defects = await db.Defects
+            .AsNoTracking()
+            .Where(x => x.Bundle.WorkOrderId == order.Id
+                && x.Bundle.LastCompletedSequence >= control.Sequence)
+            .GroupBy(x => x.Type)
+            .Select(g => new { Type = g.Key, Quantity = g.Sum(x => x.Quantity) })
+            .ToListAsync();
+
+        return new QualityResponse(
+            control.CompletedQuantity,
+            defects.Sum(x => x.Quantity),
+            defects
+                .OrderByDescending(x => x.Quantity)
+                .Select(x => new DefectCountResponse(x.Type.ToString(), x.Quantity))
+                .ToList());
     }
 
     private static List<StationResponse> GetStations(WorkOrder order)
