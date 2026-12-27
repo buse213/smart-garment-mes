@@ -2,4 +2,5 @@
   <Project Path="Mes.Api/Mes.Api.csproj" />
   <Project Path="Mes.Core/Mes.Core.csproj" />
   <Project Path="Mes.Infrastructure/Mes.Infrastructure.csproj" />
+  <Project Path="Mes.Simulator/Mes.Simulator.csproj" />
 </Solution>
