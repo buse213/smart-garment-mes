@@ -10,7 +10,7 @@
     <section class="card order">
       <div>
         <h2>{{ d.productName }}</h2>
-        <p class="muted">{{ d.orderNo }} · {{ d.status === 'InProgress' ? 'In progress' : d.status }}</p>
+        <p class="muted">{{ d.orderNo }} · {{ label(d.status) }}</p>
       </div>
       <p class="total">
         <strong>{{ d.finished }}</strong> / {{ d.quantity }} pieces packed
@@ -28,11 +28,48 @@
           <span class="number">{{ s.completed }} / {{ d.quantity }}</span>
           <span class="number muted">{{ s.waiting }} waiting</span>
           <span class="flag">
-            @if (s.isBottleneck) {
+            @if (s.isStopped) {
+              ■ Stopped
+            } @else if (s.isBottleneck) {
               ⚠ Bottleneck
             }
           </span>
         </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>OEE</h2>
+      @if (d.oee; as oee) {
+        <p class="total">
+          <strong>{{ oee.value | percent: '1.1-1' }}</strong>
+          at {{ label(oee.station) }}, the slowest station
+        </p>
+        <table>
+          <tbody>
+            <tr><td>Availability</td><td class="number">{{ oee.availability | percent: '1.1-1' }}</td></tr>
+            <tr><td>Performance</td><td class="number">{{ oee.performance | percent: '1.1-1' }}</td></tr>
+            <tr><td>Quality</td><td class="number">{{ oee.quality | percent: '1.1-1' }}</td></tr>
+          </tbody>
+        </table>
+        @if (oee.downtimes.length > 0) {
+          <table>
+            <thead>
+              <tr><th>Downtime reason</th><th class="number">Stops</th><th class="number">Seconds</th></tr>
+            </thead>
+            <tbody>
+              @for (downtime of oee.downtimes; track downtime.reason) {
+                <tr>
+                  <td>{{ label(downtime.reason) }}</td>
+                  <td class="number">{{ downtime.stops }}</td>
+                  <td class="number">{{ downtime.seconds | number: '1.1-1' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @else {
+        <p class="muted">Waiting for the first checked bundle.</p>
       }
     </section>
 

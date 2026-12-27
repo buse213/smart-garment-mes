@@ -7,6 +7,7 @@ export interface Station {
   completed: number;
   waiting: number;
   isBottleneck: boolean;
+  isStopped: boolean;
 }
 
 export interface RecentScan {
@@ -27,6 +28,21 @@ export interface Quality {
   defects: DefectCount[];
 }
 
+export interface DowntimeCount {
+  reason: string;
+  stops: number;
+  seconds: number;
+}
+
+export interface Oee {
+  station: string;
+  value: number;
+  availability: number;
+  performance: number;
+  quality: number;
+  downtimes: DowntimeCount[];
+}
+
 export interface Dashboard {
   orderNo: string;
   productName: string;
@@ -35,6 +51,7 @@ export interface Dashboard {
   finished: number;
   stations: Station[];
   quality: Quality;
+  oee: Oee | null;
   recentScans: RecentScan[];
 }
 

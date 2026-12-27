@@ -24,3 +24,11 @@ public enum DefectType
     Measurement,
     Stain
 }
+
+public enum DowntimeReason
+{
+    ThreadBreak,
+    NeedleBreak,
+    MachineFault,
+    MaterialShortage
+}
