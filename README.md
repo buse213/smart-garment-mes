@@ -10,6 +10,7 @@ It tracks production from cutting to packing and works together with an ERP.
 - Bundle tracking with QR codes; scans at the wrong station are rejected
 - Quality control with defect types and a live defect rate
 - Machine downtime tracking with stop reasons
+- Phone alerts when a station stays stopped for too long
 - OEE (availability × performance × quality) at the slowest station
 - Live dashboard with bottleneck detection
 - Two-way ERP integration that survives ERP downtime
@@ -24,6 +25,7 @@ flowchart LR
     SIM[Factory simulator<br/>.NET] -- scans, defects, stops --> API
     API <--> DB[(SQL Server)]
     API -- live status --> UI[Dashboard<br/>Angular]
+    API -- downtime alerts --> PHONE[Phone<br/>ntfy]
 ```
 
 ## ERP integration
@@ -40,6 +42,11 @@ The same order, completed in the ERP with its stock document:
 - If the ERP is down, production goes on. The report is sent when the ERP is back.
 - A repeated report does not increase the stock twice.
 - Without an ERP token, the MES works on its own.
+
+## Downtime alerts
+When a station stays stopped for more than 5 minutes, the maintenance team gets a phone notification with the station and the reason. Each stop is sent only once, and a failed notification is retried while the station is still stopped.
+
+In development the limit is 3 seconds, because the simulator runs much faster than a real factory.
 
 ## Tech stack
 .NET 10, Entity Framework Core, SQL Server, Angular 21
@@ -78,11 +85,20 @@ dotnet user-secrets set "Erp:Token" "YOUR_TOKEN" --project Mes.Api
 
 The simulator produces open ERP orders first. If there are none, it creates its own order.
 
+### Get phone alerts (optional)
+Install the [ntfy](https://ntfy.sh) app and subscribe to a topic name that is hard to guess. Then save the same name, from the `backend` folder:
+
+```bash
+dotnet user-secrets set "Alerts:Topic" "YOUR_TOPIC" --project Mes.Api
+```
+
+Anyone who knows the topic name can read the alerts, so keep it private.
+
 ## Project structure
 
 ```text
 backend/
-├── Mes.Api/             HTTP endpoints and the ERP worker
+├── Mes.Api/             HTTP endpoints, the ERP worker and the alert worker
 ├── Mes.Core/            Entities and the OEE calculation
 ├── Mes.Infrastructure/  Database context and migrations
 └── Mes.Simulator/       Simulated factory

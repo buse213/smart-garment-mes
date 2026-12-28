@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using Mes.Api.Alerts;
 using Mes.Api.Erp;
 using Mes.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,17 @@ if (!string.IsNullOrWhiteSpace(erpUrl) && !string.IsNullOrWhiteSpace(erpToken))
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     });
     builder.Services.AddHostedService<ErpSyncWorker>();
+}
+
+// Phone alerts are optional too: without a topic nothing is sent.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["Alerts:Topic"]))
+{
+    builder.Services.AddHttpClient<AlertClient>(client =>
+    {
+        client.BaseAddress = new Uri(builder.Configuration["Alerts:BaseUrl"] ?? "https://ntfy.sh/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    });
+    builder.Services.AddHostedService<DowntimeAlertWorker>();
 }
 
 var app = builder.Build();
