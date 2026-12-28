@@ -1,4 +1,5 @@
 using Mes.Api.Contracts;
+using Mes.Core;
 using Mes.Core.Entities;
 using Mes.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -47,7 +48,7 @@ public class WorkOrdersController(MesDbContext db) : ControllerBase
             ProductName = request.ProductName,
             Quantity = request.Quantity,
             DueDate = request.DueDate,
-            Operations = CreateDefaultOperations()
+            Operations = StandardRoute.CreateOperations()
         };
 
         db.WorkOrders.Add(order);
@@ -56,18 +57,9 @@ public class WorkOrdersController(MesDbContext db) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToResponse(order));
     }
 
-    private static List<WorkOrderOperation> CreateDefaultOperations() =>
-    [
-        new() { Sequence = 1, Type = OperationType.Cutting, StandardMinutes = 4 },
-        new() { Sequence = 2, Type = OperationType.Sewing, StandardMinutes = 25 },
-        new() { Sequence = 3, Type = OperationType.Ironing, StandardMinutes = 5 },
-        new() { Sequence = 4, Type = OperationType.QualityControl, StandardMinutes = 3 },
-        new() { Sequence = 5, Type = OperationType.Packing, StandardMinutes = 2 }
-    ];
-
     private static WorkOrderResponse ToResponse(WorkOrder order) => new(
         order.Id, order.OrderNo, order.ProductName, order.Quantity,
-        order.Status.ToString(), order.DueDate,
+        order.Status.ToString(), order.DueDate, order.ErpOrderNo is not null,
         order.Operations
             .OrderBy(o => o.Sequence)
             .Select(o => new OperationResponse(

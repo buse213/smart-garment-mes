@@ -13,4 +13,4 @@ public record OperationResponse(
 
 public record WorkOrderResponse(
     int Id, string OrderNo, string ProductName, int Quantity,
-    string Status, DateTime DueDate, List<OperationResponse> Operations);
+    string Status, DateTime DueDate, bool FromErp, List<OperationResponse> Operations);

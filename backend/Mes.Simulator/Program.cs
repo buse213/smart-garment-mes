@@ -15,7 +15,9 @@ try
     // Close a stop left open by an interrupted run. The API returns 409 if there is none.
     await http.PostAsync("stations/Sewing/downtime/end", null);
 
-    var order = await CreateOrderAsync();
+    // Orders from the ERP come first. Without one, make up an order.
+    var order = await FindErpOrderAsync() ?? await CreateOrderAsync();
+    await EnsureBundlesAsync(order);
     Console.WriteLine($"{order.OrderNo} started: {order.Quantity} x {order.ProductName}");
 
     await Task.WhenAll(order.Operations.Select(operation => RunStationAsync(order.Id, operation)));
@@ -38,13 +40,30 @@ async Task<WorkOrder> CreateOrderAsync()
         dueDate = DateTime.Today.AddDays(14)
     });
     response.EnsureSuccessStatusCode();
-    var order = (await response.Content.ReadFromJsonAsync<WorkOrder>())!;
 
-    var bundles = await http.PostAsJsonAsync(
+    return (await response.Content.ReadFromJsonAsync<WorkOrder>())!;
+}
+
+async Task<WorkOrder?> FindErpOrderAsync()
+{
+    var orders = (await http.GetFromJsonAsync<List<WorkOrder>>("work-orders"))!;
+
+    // An interrupted order is still in progress, so it is picked up again.
+    return orders.FirstOrDefault(x => x.FromErp && (x.Status is "Planned" or "InProgress"));
+}
+
+async Task EnsureBundlesAsync(WorkOrder order)
+{
+    var bundles = (await http.GetFromJsonAsync<List<Bundle>>($"work-orders/{order.Id}/bundles"))!;
+
+    if (bundles.Count > 0)
+    {
+        return;
+    }
+
+    var response = await http.PostAsJsonAsync(
         $"work-orders/{order.Id}/bundles", new { bundleSize = BundleSize });
-    bundles.EnsureSuccessStatusCode();
-
-    return order;
+    response.EnsureSuccessStatusCode();
 }
 
 async Task RunStationAsync(int orderId, Operation station)
@@ -120,6 +139,8 @@ async Task ReportDefectsAsync(Bundle bundle)
     Console.WriteLine($"{DateTime.Now:HH:mm:ss}  Defect          {bundle.Code}  {quantity} x {type}");
 }
 
-record WorkOrder(int Id, string OrderNo, string ProductName, int Quantity, List<Operation> Operations);
+record WorkOrder(
+    int Id, string OrderNo, string ProductName, int Quantity,
+    string Status, bool FromErp, List<Operation> Operations);
 record Operation(int Sequence, string Type, decimal StandardMinutes);
 record Bundle(string Code, int Quantity, int LastCompletedSequence, string? NextOperation);

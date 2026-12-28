@@ -20,6 +20,8 @@ public class MesDbContext(DbContextOptions<MesDbContext> options) : DbContext(op
             e.HasIndex(x => x.OrderNo).IsUnique();
             e.Property(x => x.ProductName).HasMaxLength(150);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.ErpOrderNo).HasMaxLength(20);
+            e.HasIndex(x => x.ErpOrderNo).IsUnique();
         });
 
         modelBuilder.Entity<WorkOrderOperation>(e =>
