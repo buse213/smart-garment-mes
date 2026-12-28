@@ -10,5 +10,9 @@ public class WorkOrder
     public DateTime DueDate { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // Set only for orders that came from the ERP.
+    public string? ErpOrderNo { get; set; }
+    public DateTime? ReportedToErpAt { get; set; }
+
     public List<WorkOrderOperation> Operations { get; set; } = [];
 }

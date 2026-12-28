@@ -157,6 +157,10 @@ namespace Mes.Infrastructure.Migrations
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ErpOrderNo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("OrderNo")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -170,12 +174,19 @@ namespace Mes.Infrastructure.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ReportedToErpAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ErpOrderNo")
+                        .IsUnique()
+                        .HasFilter("[ErpOrderNo] IS NOT NULL");
 
                     b.HasIndex("OrderNo")
                         .IsUnique();

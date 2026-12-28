@@ -1,11 +1,9 @@
 # Smart Garment MES
 
 A manufacturing execution system for a fictional garment factory.
-It tracks production from cutting to packing.
+It tracks production from cutting to packing and works together with an ERP.
 
 ![Live line dashboard](docs/dashboard.png)
-
-**Status:** in development
 
 ## Features
 - Work orders with five production steps
@@ -14,7 +12,34 @@ It tracks production from cutting to packing.
 - Machine downtime tracking with stop reasons
 - OEE (availability × performance × quality) at the slowest station
 - Live dashboard with bottleneck detection
+- Two-way ERP integration that survives ERP downtime
 - Factory simulator that generates production data
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    ERP[Tekstil ERP<br/>Laravel] -- open production orders --> API[MES API<br/>.NET]
+    API -- finished quantity --> ERP
+    SIM[Factory simulator<br/>.NET] -- scans, defects, stops --> API
+    API <--> DB[(SQL Server)]
+    API -- live status --> UI[Dashboard<br/>Angular]
+```
+
+## ERP integration
+Production orders are opened in [Tekstil ERP](https://github.com/buse213/tekstil-erp). A background worker checks for them every 10 seconds, and reports the finished quantity back. The ERP then adds the products to stock and posts the accounting entry.
+
+An order from the ERP, in production:
+
+![ERP order in the MES](docs/erp-order-in-mes.png)
+
+The same order, completed in the ERP with its stock document:
+
+![Completed orders in the ERP](docs/erp-orders-completed.png)
+
+- If the ERP is down, production goes on. The report is sent when the ERP is back.
+- A repeated report does not increase the stock twice.
+- Without an ERP token, the MES works on its own.
 
 ## Tech stack
 .NET 10, Entity Framework Core, SQL Server, Angular 21
@@ -44,12 +69,27 @@ dotnet run --project Mes.Simulator
 
 Then open http://localhost:4200.
 
-## Roadmap
-- [x] Project skeleton
-- [x] Work orders and operations
-- [x] QR bundle tracking
-- [x] Factory simulator
-- [x] Live line dashboard
-- [x] Quality defects
-- [x] Machine downtime and OEE
-- [ ] ERP integration
+### Connect the ERP (optional)
+Set `MES_API_TOKEN` in the ERP's `.env` file and start the ERP on port 8001. Then save the same token for the API, from the `backend` folder:
+
+```bash
+dotnet user-secrets set "Erp:Token" "YOUR_TOKEN" --project Mes.Api
+```
+
+The simulator produces open ERP orders first. If there are none, it creates its own order.
+
+## Project structure
+
+```text
+backend/
+├── Mes.Api/             HTTP endpoints and the ERP worker
+├── Mes.Core/            Entities and the OEE calculation
+├── Mes.Infrastructure/  Database context and migrations
+└── Mes.Simulator/       Simulated factory
+frontend/                Angular dashboard
+```
+
+## Known limits
+- There is no login, so it is meant for local use only
+- Production data comes from a simulator, not from real machines
+- Defective pieces are assumed to be repaired, so they count as finished
